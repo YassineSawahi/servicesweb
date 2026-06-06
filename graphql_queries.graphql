@@ -1,0 +1,191 @@
+# TrafficOS — GraphQL Test Queries
+# Gateway URL: http://localhost:4000/graphql
+# Paste any of these into the GraphQL Playground
+
+# ============================================================
+# 🚗 VEHICLES
+# ============================================================
+
+# List all vehicles with their last GPS position
+query GetVehicles {
+  vehicles {
+    id
+    registrationPlate
+    model
+    positions {
+      lat
+      lng
+      timestamp
+    }
+  }
+}
+
+# Create a new vehicle
+mutation CreateVehicle {
+  createVehicle(input: {
+    registrationPlate: "AB-123-CD"
+    model: "Toyota Corolla"
+  }) {
+    id
+    registrationPlate
+    model
+  }
+}
+
+# Record a GPS position for a vehicle
+mutation RecordPosition {
+  recordPosition(input: {
+    vehicleId: "<REPLACE_WITH_VEHICLE_ID>"
+    lat: 36.7538
+    lng: 3.0588
+  }) {
+    id
+    lat
+    lng
+    timestamp
+  }
+}
+
+
+# ============================================================
+# 🗺️ TRAFFIC ZONES
+# ============================================================
+
+# List all traffic zones with congestion level
+query GetZones {
+  zones {
+    id
+    name
+    density
+    congestionLevel
+  }
+}
+
+# Create a new traffic zone
+mutation CreateZone {
+  createZone(input: {
+    name: "Zone Centrale"
+  }) {
+    id
+    name
+    density
+    congestionLevel
+  }
+}
+
+# Update zone density (triggers automatic congestion recalculation)
+# density: 0.0 to 1.0
+# < 0.4 => FAIBLE (Low)
+# 0.4 - 0.7 => MOYEN (Medium)
+# > 0.7 => ELEVE (High)
+mutation UpdateDensity {
+  updateDensity(
+    id: "<REPLACE_WITH_ZONE_ID>"
+    density: 0.85
+  ) {
+    id
+    name
+    density
+    congestionLevel
+  }
+}
+
+
+# ============================================================
+# ⚠️ INCIDENTS
+# ============================================================
+
+# List all incidents (most recent first)
+query GetIncidents {
+  incidents {
+    id
+    type
+    status
+    description
+    lat
+    lng
+    createdAt
+  }
+}
+
+# Get a single incident by ID
+query GetIncident {
+  incident(id: "<REPLACE_WITH_INCIDENT_ID>") {
+    id
+    type
+    status
+    description
+    lat
+    lng
+  }
+}
+
+# Report a new incident
+# type: ACCIDENT | TRAVAUX | ROUTE_FERMEE | EMBOUTEILLAGE
+mutation CreateIncident {
+  createIncident(input: {
+    type: ACCIDENT
+    description: "Multi-vehicle collision on the highway"
+    lat: 36.7538
+    lng: 3.0588
+  }) {
+    id
+    type
+    status
+    description
+  }
+}
+
+# Update incident status
+# status: SIGNALE | EN_COURS | RESOLU
+mutation UpdateIncidentStatus {
+  updateIncidentStatus(
+    id: "<REPLACE_WITH_INCIDENT_ID>"
+    status: EN_COURS
+  ) {
+    id
+    status
+  }
+}
+
+
+# ============================================================
+# 🔔 NOTIFICATIONS
+# ============================================================
+
+# Get all notifications for a specific user
+query GetUserNotifications {
+  userNotifications(userId: "<REPLACE_WITH_USER_ID>") {
+    id
+    message
+    isRead
+    createdAt
+  }
+}
+
+# Send a notification to a specific user
+mutation SendNotification {
+  sendNotification(
+    userId: "<REPLACE_WITH_USER_ID>"
+    message: "Your incident report has been processed."
+  ) {
+    id
+    message
+    isRead
+  }
+}
+
+# Broadcast an alert to ALL connected users (real-time via WebSocket)
+mutation BroadcastAlert {
+  broadcastAlert(
+    message: "🚨 System alert: Major congestion detected on Ring Road!"
+  )
+}
+
+# Mark a notification as read
+mutation MarkNotificationRead {
+  markNotificationAsRead(id: "<REPLACE_WITH_NOTIFICATION_ID>") {
+    id
+    isRead
+  }
+}

@@ -1,107 +1,149 @@
-# New Nx Repository
+# 🚦 TrafficOS — Urban Traffic Management System
 
-<a alt="Nx logo" href="https://nx.dev" target="_blank" rel="noreferrer"><img src="https://raw.githubusercontent.com/nrwl/nx/master/images/nx-logo.png" width="45"></a>
+> A full-stack microservices platform for real-time urban traffic monitoring and incident management, built with NestJS, GraphQL (Apollo Federation), Vue 3, and PostgreSQL.
 
-✨ Your new, shiny [Nx workspace](https://nx.dev) is ready ✨.
+---
 
-[Learn more about this workspace setup and its capabilities](https://nx.dev/nx-api/js?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects) or run `npx nx graph` to visually explore what was created. Now, let's get you up to speed!
+## 📋 Table of Contents
 
-## Try the full Nx platform
-🚀 If you haven't connected to Nx Cloud yet, [complete your setup here](https://cloud.nx.app/setup/connect-workspace/guide). Get faster builds with remote caching, distributed task execution, and self-healing CI. [See how your workspace can benefit](#nx-cloud).
+- [Architecture](#architecture)
+- [Tech Stack](#tech-stack)
+- [Services](#services)
+- [Getting Started](#getting-started)
+- [API Reference](#api-reference)
+- [Roles & Permissions](#roles--permissions)
 
-## Generate a library
+---
 
-```sh
-npx nx g @nx/js:lib packages/pkg1 --publishable --importPath=@my-org/pkg1
-```
+## Architecture
 
-## Run tasks
-
-To build the library use:
-
-```sh
-npx nx build pkg1
-```
-
-To run any task with Nx use:
-
-```sh
-npx nx <target> <project-name>
-```
-
-These targets are either [inferred automatically](https://nx.dev/concepts/inferred-tasks?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects) or defined in the `project.json` or `package.json` files.
-
-[More about running tasks in the docs &raquo;](https://nx.dev/features/run-tasks?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
-
-## Versioning and releasing
-
-To version and release the library use
+The system is built as an **Nx Monorepo** containing 6 independent backend microservices and one Vue 3 frontend. All GraphQL subgraphs are federated through an **Apollo Federation Gateway**.
 
 ```
-npx nx release
+┌─────────────────────────────────────────────────┐
+│              Vue 3 Dashboard (:4200)            │
+│          (Apollo Client + Socket.io)            │
+└───────────────────┬─────────────────────────────┘
+                    │ REST          │ GraphQL      │ WebSocket
+                    ▼              ▼              ▼
+         ┌──────────────┐  ┌───────────────┐  ┌────────────────────┐
+         │ Auth Service │  │  API Gateway  │  │ Notification Svc   │
+         │   REST :3000 │  │  GraphQL :4000│  │  WS :3004          │
+         └──────────────┘  └──────┬────────┘  └────────────────────┘
+                                  │ Apollo Federation
+                    ┌─────────────┼─────────────┐
+                    ▼             ▼             ▼
+           ┌──────────────┐ ┌──────────┐ ┌──────────────┐
+           │ Vehicle Svc  │ │Traffic   │ │ Incident Svc │
+           │  GQL :3001   │ │Svc :3002 │ │  GQL :3003   │
+           └──────────────┘ └──────────┘ └──────────────┘
+                    └─────────────┴─────────────┘
+                                  │
+                         ┌────────────────┐
+                         │  PostgreSQL DB │
+                         │  (Docker :5432)│
+                         └────────────────┘
 ```
 
-Pass `--dry-run` to see what would happen without actually releasing the library.
+---
 
-[Learn more about Nx release &raquo;](https://nx.dev/features/manage-releases?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
+## Tech Stack
 
-## Keep TypeScript project references up to date
+| Layer       | Technology                              |
+|-------------|-----------------------------------------|
+| Backend     | NestJS, TypeScript                      |
+| API         | GraphQL (Apollo Federation v2), REST    |
+| ORM         | Prisma 7 + `@prisma/adapter-pg`         |
+| Database    | PostgreSQL (via Docker)                 |
+| Auth        | JWT, `bcrypt`, Passport.js              |
+| Real-time   | Socket.io (WebSockets)                  |
+| Frontend    | Vue 3, Pinia, Apollo Client             |
+| Monorepo    | Nx Workspace                            |
+| Validation  | `class-validator`, `class-transformer`  |
 
-Nx automatically updates TypeScript [project references](https://www.typescriptlang.org/docs/handbook/project-references.html) in `tsconfig.json` files to ensure they remain accurate based on your project dependencies (`import` or `require` statements). This sync is automatically done when running tasks such as `build` or `typecheck`, which require updated references to function correctly.
+---
 
-To manually trigger the process to sync the project graph dependencies information to the TypeScript project references, run the following command:
+## Services
 
-```sh
-npx nx sync
+| Service              | Port | Protocol         | Responsibility                          |
+|----------------------|------|------------------|-----------------------------------------|
+| Auth Service         | 3000 | REST             | Registration, login, JWT issuance       |
+| Vehicle Service      | 3001 | GraphQL Subgraph | Vehicle CRUD, GPS position history      |
+| Traffic Service      | 3002 | GraphQL Subgraph | Traffic zones, density, congestion      |
+| Incident Service     | 3003 | GraphQL Subgraph | Incident lifecycle management           |
+| Notification Service | 3004 | GraphQL + WS     | Alerts persistence + real-time push     |
+| API Gateway          | 4000 | GraphQL          | Federated supergraph, auth passthrough  |
+| Dashboard            | 4200 | HTTP (Vite)      | Vue 3 frontend SPA                      |
+
+---
+
+## Getting Started
+
+### Prerequisites
+- Node.js >= 18, Docker Desktop, npm >= 9
+
+### 1. Clone & Install
+```bash
+git clone <your-repo-url>
+cd urban-traffic-system
+npm install
 ```
 
-You can enforce that the TypeScript project references are always in the correct state when running in CI by adding a step to your CI job configuration that runs the following command:
-
-```sh
-npx nx sync:check
+### 2. Configure Environment
+Create a `.env` file in the root:
+```env
+DATABASE_URL="postgresql://traffic_user:traffic_pass@localhost:5432/trafficdb"
+JWT_SECRET="your-super-secret-key"
 ```
 
-[Learn more about nx sync](https://nx.dev/reference/nx-commands#sync)
-
-## Nx Cloud
-
-Nx Cloud ensures a [fast and scalable CI](https://nx.dev/ci/intro/why-nx-cloud?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects) pipeline. It includes features such as:
-
-- [Remote caching](https://nx.dev/ci/features/remote-cache?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
-- [Task distribution across multiple machines](https://nx.dev/ci/features/distribute-task-execution?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
-- [Automated e2e test splitting](https://nx.dev/ci/features/split-e2e-tasks?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
-- [Task flakiness detection and rerunning](https://nx.dev/ci/features/flaky-tasks?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
-
-### Set up CI (non-Github Actions CI)
-
-**Note:** This is only required if your CI provider is not GitHub Actions.
-
-Use the following command to configure a CI workflow for your workspace:
-
-```sh
-npx nx g ci-workflow
+### 3. Start the Database
+```bash
+docker-compose up -d
 ```
 
-[Learn more about Nx on CI](https://nx.dev/ci/intro/ci-with-nx#ready-get-started-with-your-provider?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
+### 4. Push the Database Schema
+```bash
+npx prisma db push
+```
 
-## Install Nx Console
+### 5. Start All Services
+```bash
+npx nx run-many --target=serve --all --parallel=7 --skip-nx-cache
+```
 
-Nx Console is an editor extension that enriches your developer experience. It lets you run tasks, generate code, and improves code autocompletion in your IDE. It is available for VSCode and IntelliJ.
+### 6. Access the Application
 
-[Install Nx Console &raquo;](https://nx.dev/getting-started/editor-setup?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
+| URL | Description |
+|-----|-------------|
+| http://localhost:4200 | Frontend Dashboard |
+| http://localhost:4000/graphql | GraphQL Playground |
+| http://localhost:3000/api/docs | Swagger UI (Auth) |
 
-## Useful links
+---
 
-Learn more:
+## API Reference
 
-- [Learn more about this workspace setup](https://nx.dev/nx-api/js?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
-- [Learn about Nx on CI](https://nx.dev/ci/intro/ci-with-nx?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
-- [Releasing Packages with Nx release](https://nx.dev/features/manage-releases?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
-- [What are Nx plugins?](https://nx.dev/concepts/nx-plugins?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
+### Auth Service (REST)
 
-And join the Nx community:
+| Method | Endpoint | Body | Description |
+|--------|----------|------|-------------|
+| POST | `/api/auth/register` | `{ email, password }` | Register new user |
+| POST | `/api/auth/login` | `{ email, password }` | Login, returns JWT |
 
-- [Discord](https://go.nx.dev/community)
-- [Follow us on X](https://twitter.com/nxdevtools) or [LinkedIn](https://www.linkedin.com/company/nrwl)
-- [Our Youtube channel](https://www.youtube.com/@nxdevtools)
-- [Our blog](https://nx.dev/blog?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
+### GraphQL (via Gateway at :4000)
+See `graphql-queries.txt` for a complete set of example queries.
+
+---
+
+## Roles & Permissions
+
+| Action | OPERATOR | ADMIN |
+|--------|----------|-------|
+| View dashboard | ✅ | ✅ |
+| Register vehicles | ✅ | ✅ |
+| Report incidents | ✅ | ✅ |
+| Update incident status | ✅ | ✅ |
+| Delete incidents | ❌ | ✅ |
+| Manage users / roles | ❌ | ✅ |
+
+> Role is set at registration (default: `OPERATOR`). Use Prisma Studio (`npx prisma studio`) to promote a user to `ADMIN`.

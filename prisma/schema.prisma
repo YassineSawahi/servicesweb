@@ -1,0 +1,93 @@
+generator client {
+  provider   = "prisma-client-js"
+  engineType = "library"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  ADMIN
+  OPERATOR
+}
+
+model User {
+  id        String   @id @default(uuid())
+  email     String   @unique
+  password  String
+  role      Role     @default(OPERATOR)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  notifications Notification[]
+}
+
+model Vehicle {
+  id               String   @id @default(uuid())
+  registrationPlate String   @unique
+  model            String?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  positions        VehiclePosition[]
+}
+
+model VehiclePosition {
+  id        String   @id @default(uuid())
+  vehicleId String
+  lat       Float
+  lng       Float
+  timestamp DateTime @default(now())
+
+  vehicle   Vehicle  @relation(fields: [vehicleId], references: [id])
+}
+
+enum CongestionLevel {
+  FAIBLE
+  MOYEN
+  ELEVE
+}
+
+model TrafficZone {
+  id              String          @id @default(uuid())
+  name            String
+  density         Float           @default(0.0)
+  congestionLevel CongestionLevel @default(FAIBLE)
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+}
+
+enum IncidentType {
+  ACCIDENT
+  TRAVAUX
+  ROUTE_FERMEE
+  EMBOUTEILLAGE
+}
+
+enum IncidentStatus {
+  SIGNALE
+  EN_COURS
+  RESOLU
+}
+
+model Incident {
+  id          String         @id @default(uuid())
+  type        IncidentType
+  status      IncidentStatus @default(SIGNALE)
+  description String?
+  lat         Float
+  lng         Float
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+}
+
+model Notification {
+  id        String   @id @default(uuid())
+  userId    String
+  message   String
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  user      User     @relation(fields: [userId], references: [id])
+}

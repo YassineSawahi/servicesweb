@@ -1,0 +1,240 @@
+{
+  "info": {
+    "name": "TrafficOS - Urban Traffic Management System",
+    "_postman_id": "trafficOS-collection-v1",
+    "description": "Complete API collection for TrafficOS. Includes REST Auth endpoints and all GraphQL queries/mutations via the Apollo Federation Gateway.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "AUTH_URL", "value": "http://localhost:3000/api" },
+    { "key": "GQL_URL", "value": "http://localhost:4000/graphql" },
+    { "key": "TOKEN", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "🔐 Auth Service (REST)",
+      "item": [
+        {
+          "name": "Register User",
+          "request": {
+            "method": "POST",
+            "url": "{{AUTH_URL}}/auth/register",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@trafficOS.com\",\n  \"password\": \"password123\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Login User",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var res = pm.response.json();",
+                  "pm.collectionVariables.set('TOKEN', res.access_token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": "{{AUTH_URL}}/auth/login",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@trafficOS.com\",\n  \"password\": \"password123\"\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "🚗 Vehicles",
+      "item": [
+        {
+          "name": "Get All Vehicles",
+          "request": {
+            "method": "POST",
+            "url": "{{GQL_URL}}",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{TOKEN}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"query { vehicles { id registrationPlate model positions { lat lng timestamp } } }\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Create Vehicle",
+          "request": {
+            "method": "POST",
+            "url": "{{GQL_URL}}",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{TOKEN}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"mutation { createVehicle(input: { registrationPlate: \\\"AB-123-CD\\\", model: \\\"Toyota Corolla\\\" }) { id registrationPlate model } }\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Record GPS Position",
+          "request": {
+            "method": "POST",
+            "url": "{{GQL_URL}}",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{TOKEN}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"mutation { recordPosition(input: { vehicleId: \\\"<VEHICLE_ID>\\\", lat: 36.7538, lng: 3.0588 }) { id lat lng timestamp } }\"\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "🗺️ Traffic Zones",
+      "item": [
+        {
+          "name": "Get All Zones",
+          "request": {
+            "method": "POST",
+            "url": "{{GQL_URL}}",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{TOKEN}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"query { zones { id name density congestionLevel } }\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Create Zone",
+          "request": {
+            "method": "POST",
+            "url": "{{GQL_URL}}",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{TOKEN}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"mutation { createZone(input: { name: \\\"Zone Centrale\\\" }) { id name density congestionLevel } }\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Update Zone Density",
+          "request": {
+            "method": "POST",
+            "url": "{{GQL_URL}}",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{TOKEN}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"mutation { updateDensity(id: \\\"<ZONE_ID>\\\", density: 0.85) { id density congestionLevel } }\"\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "⚠️ Incidents",
+      "item": [
+        {
+          "name": "Get All Incidents",
+          "request": {
+            "method": "POST",
+            "url": "{{GQL_URL}}",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{TOKEN}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"query { incidents { id type status description lat lng createdAt } }\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Create Incident",
+          "request": {
+            "method": "POST",
+            "url": "{{GQL_URL}}",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{TOKEN}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"mutation { createIncident(input: { type: ACCIDENT, description: \\\"Multi-vehicle collision\\\", lat: 36.7538, lng: 3.0588 }) { id type status } }\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Update Incident Status",
+          "request": {
+            "method": "POST",
+            "url": "{{GQL_URL}}",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{TOKEN}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"mutation { updateIncidentStatus(id: \\\"<INCIDENT_ID>\\\", status: EN_COURS) { id status } }\"\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "🔔 Notifications",
+      "item": [
+        {
+          "name": "Get User Notifications",
+          "request": {
+            "method": "POST",
+            "url": "{{GQL_URL}}",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{TOKEN}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"query { userNotifications(userId: \\\"<USER_ID>\\\") { id message isRead createdAt } }\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Broadcast Alert (Admin)",
+          "request": {
+            "method": "POST",
+            "url": "{{GQL_URL}}",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{TOKEN}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"mutation { broadcastAlert(message: \\\"🚨 System alert: Major congestion on Ring Road!\\\") }\"\n}"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
